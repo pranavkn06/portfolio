@@ -265,3 +265,81 @@
   addEventListener('load', onScroll);
   onScroll();
 }
+
+/* Site search (footer) — searches only this site's pages */
+{
+  const foot = document.querySelector('.site-foot .wrap');
+  if (foot) {
+    const ext = /\.html$/.test(location.pathname) ? '.html' : '';
+    const PAGES = [
+      ['', 'Home'], ['about', 'About'], ['portfolio', 'Portfolio'], ['mejo-332', 'MEJO 332 Service Learning'],
+      ['cpa-impact-report', 'Community Impact Report'], ['resume', 'Résumé'], ['contact', 'Contact']
+    ].map(([p, t]) => [p ? p + ext : (ext ? 'index.html' : './'), t]);
+
+    const box = document.createElement('form');
+    box.className = 'site-search';
+    box.setAttribute('role', 'search');
+    box.innerHTML = '<label for="q" class="sr">Search this site</label>' +
+      '<input id="q" type="search" placeholder="[Search this site]" autocomplete="off">' +
+      '<div class="ss-results" hidden></div>';
+    foot.appendChild(box);
+    const input = box.querySelector('input');
+    const out = box.querySelector('.ss-results');
+    const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let index = null;
+
+    const build = async () => {
+      if (index) return index;
+      const entries = [];
+      await Promise.all(PAGES.map(async ([url, title]) => {
+        try {
+          const html = await fetch(url).then(r => r.ok ? r.text() : '');
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const main = doc.querySelector('main');
+          if (!main) return;
+          main.querySelectorAll('script,style,.lightbox').forEach(n => n.remove());
+          const blocks = main.querySelectorAll('[id], article, section');
+          const seen = new Set();
+          blocks.forEach(b => {
+            const tw = doc.createTreeWalker(b, NodeFilter.SHOW_TEXT); const parts = []; while (tw.nextNode()) parts.push(tw.currentNode.nodeValue); const t = parts.join(' ').replace(/\s+/g, ' ').trim();
+            if (!t || seen.has(t)) return;
+            seen.add(t);
+            const id = b.id || b.closest('[id]')?.id || '';
+            const h = b.querySelector('h1,h2,h3')?.textContent.replace(/\s+/g, ' ').trim() || title;
+            entries.push({ url: url + (id ? '#' + id : ''), page: title, head: h, text: t });
+          });
+        } catch (e) {}
+      }));
+      index = entries;
+      return index;
+    };
+
+    const run = async () => {
+      const q = input.value.trim().toLowerCase();
+      if (q.length < 2) { out.hidden = true; out.innerHTML = ''; return; }
+      const terms = q.split(/\s+/);
+      const idx = await build();
+      const hits = idx
+        .filter(e => terms.every(t => e.text.toLowerCase().includes(t)))
+        .sort((a, b) => a.text.length - b.text.length);
+      const uniq = []; const urls = new Set();
+      for (const h of hits) { if (!urls.has(h.url)) { urls.add(h.url); uniq.push(h); } if (uniq.length >= 8) break; }
+      if (!uniq.length) { out.innerHTML = '<p class="ss-empty">No results for “' + esc(input.value.trim()) + '”</p>'; out.hidden = false; return; }
+      out.innerHTML = uniq.map(h => {
+        const lt = h.text.toLowerCase(), i = lt.indexOf(terms[0]);
+        const s = Math.max(0, i - 50), snip = (s ? '…' : '') + h.text.slice(s, s + 140) + (s + 140 < h.text.length ? '…' : '');
+        let safe = esc(snip);
+        terms.forEach(t => { safe = safe.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>'); });
+        return '<a href="' + esc(h.url) + '"><small>' + esc(h.page) + (h.head && h.head !== h.page ? ' · ' + esc(h.head) : '') + '</small><span>' + safe + '</span></a>';
+      }).join('');
+      out.hidden = false;
+    };
+
+    let tmr;
+    input.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(run, 150); });
+    input.addEventListener('focus', build);
+    box.addEventListener('submit', e => { e.preventDefault(); const a = out.querySelector('a'); if (a) location.href = a.href; });
+    document.addEventListener('click', e => { if (!box.contains(e.target)) out.hidden = true; });
+    input.addEventListener('keydown', e => { if (e.key === 'Escape') { out.hidden = true; input.blur(); } });
+  }
+}
