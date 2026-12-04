@@ -130,12 +130,17 @@
   // Horizontal photo gallery
   const hs = document.querySelector('.hs');
   const track = hs?.querySelector('.hs-track');
+  const hsDist = () => {
+    const last = track.lastElementChild; if (!last) return 0;
+    const pad = parseFloat(getComputedStyle(track).paddingRight) || 0;
+    return Math.max(0, last.getBoundingClientRect().right - track.getBoundingClientRect().left + pad - track.clientWidth);
+  };
   const sizeHs = () => {
     if (!hs) return;
     if (!reduce && innerWidth > 900) {
       hs.classList.add('pin');
       track.style.transform = '';
-      hs.style.height = (innerHeight + Math.max(0, track.scrollWidth - innerWidth)) + 'px';
+      hs.style.height = (innerHeight + hsDist() + innerHeight * 0.3) + 'px';
     } else {
       hs.classList.remove('pin'); hs.style.height = ''; track.style.transform = '';
     }
@@ -145,6 +150,7 @@
       track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' });
     }));
     addEventListener('load', sizeHs); addEventListener('resize', sizeHs); sizeHs();
+    track.querySelectorAll('img').forEach(i => i.addEventListener('load', sizeHs));
   }
 
   // Curved cover shelf
@@ -256,8 +262,9 @@
     }
 
     if (hs && hs.classList.contains('pin')) {
-      const p = clamp((y - hs.offsetTop) / ((hs.offsetHeight - innerHeight) || 1));
-      track.style.transform = `translateX(${-p * Math.max(0, track.scrollWidth - innerWidth)}px)`;
+      const d = hsDist();
+      const p = clamp(-hs.getBoundingClientRect().top / (d || 1));
+      track.style.transform = `translateX(${-p * d}px)`;
     }
   };
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
