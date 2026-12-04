@@ -287,7 +287,7 @@
     box.className = 'site-search';
     box.setAttribute('role', 'search');
     box.innerHTML = '<label for="q" class="sr">Search this site</label>' +
-      '<input id="q" type="search" placeholder="[Search this site]" autocomplete="off">' +
+      '<input id="q" type="search" placeholder="Search this site" autocomplete="off">' +
       '<div class="ss-results" hidden></div>';
     foot.appendChild(box);
     const input = box.querySelector('input');
