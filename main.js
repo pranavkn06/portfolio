@@ -279,8 +279,8 @@
   if (foot) {
     const ext = /\.html$/.test(location.pathname) ? '.html' : '';
     const PAGES = [
-      ['', 'Home'], ['about', 'About'], ['portfolio', 'Portfolio'], ['mejo-332', 'MEJO 332 Service Learning'],
-      ['cpa-impact-report', 'Community Impact Report'], ['resume', 'Résumé'], ['contact', 'Contact']
+      ['', 'Home'], ['about', 'About'], ['portfolio', 'Portfolio'], ['mejo-332', 'PR Service Learning'],
+      ['cpa-impact-report', 'CPA Impact Reporting'], ['resume', 'Résumé'], ['contact', 'Contact']
     ].map(([p, t]) => [p ? p + ext : (ext ? 'index.html' : './'), t]);
 
     const box = document.createElement('form');
